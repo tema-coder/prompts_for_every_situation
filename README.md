@@ -1,25 +1,29 @@
 # Какую архитектуру OpenCode выбрать
 
 Каждый профиль — отдельный проект. Старт всегда с `tz-writer` (Tab).
-Сохранить контекст: `/handoff` или `@handoff` → `docs/HANDOFF.md`.
+Сохранить контекст: `/handoff` → `docs/HANDOFF.md` (скилл handoff не нужен).
 
 | Ситуация | Профиль | Агенты |
 |---|---|---|
-| Продакшн fullstack: безопасность критична, threat model, PR только после аудита | **FULL** | tz-writer, architect + coder, tester, security |
-| Повседневные фичи и фиксы в существующем проекте, аудит «лёгкий» внутри tester | **EVERYDAY** | tz-writer, architect + coder, tester |
-| Быстро проверить ML-гипотезу: датасеты, GPU, MLflow, вердикт KEEP/KILL/PROMOTE | **ML-EXPERIMENTS** | tz-writer, architect + coder |
-| Разобраться в теме: веб, arXiv, источники, отчёт без кода | **RESEARCH** | tz-writer, architect + research |
+| Разработка продукта и повседневные фичи: спека, acceptance-тесты, worktrees, verifier, PR/auto-merge | **FULL** | tz-writer, architect + tester, coder, integrator |
+| Быстро проверить ML-гипотезу: данные, GPU, MLflow, вердикт KEEP/KILL/PROMOTE | **ML** | tz-writer, architect + coder |
+| Независимый аудит всего продукта: цель только чтение, сканеры, reviewer, verifier, отчёт | **SECURITY** | auditor + scanner, reviewer, verifier |
 
 ## Правило за 5 секунд
-- Пойдёт в прод → **FULL**
-- Рутина в своём коде → **EVERYDAY**
-- «Сработает ли гипотеза?» → **ML**
-- «Что известно по теме?» → **RESEARCH**
-- Сомневаешься → **EVERYDAY**
+- Пишешь или развиваешь продукт → **FULL**
+- «Сработает ли ML-гипотеза?» → **ML**
+- Нужно проверить безопасность готового сервиса → **SECURITY**
+
+FULL — единый dev-профиль: обычная рутина проходит быстро, а чувствительные изменения требуют усиленных проверок. Отдельного EVERYDAY больше нет. RESEARCH-профиль удалён: ограниченный research делает architect внутри FULL/ML, а полный аудит безопасности живёт только в SECURITY.
+
+## Что важно
+- Security-субагента в dev- и ML-профилях нет: базовые проверки идут в verifier и CI, независимый аудит — отдельный контур SECURITY.
+- Сейчас `ISOLATION: none`: песочница не настраивается, permissions — не песочница. Широкий shell и сеть запрещены; Python-библиотеки разрешено без подтверждения ставить только с официального PyPI через защищённый wrapper в project-local venv.
+- `/handoff` пишет `docs/HANDOFF.md` и архив; новая сессия начинается с передачи этого файла.
 
 ## Веб-поиск
 Во всех профилях — MCP `open-websearch` (без API-ключей). Лимит: не более 10 веб-запросов на задачу суммарно (поиск + чтение), пауза 3–5 секунд между запросами.
 
 ## Связки
 - ML `PROMOTE` → новое ТЗ в FULL-проекте (код напрямую не переносится).
-- После RESEARCH нужен код/эксперимент → отдельный ML- или FULL-проект.
+- Результат SECURITY → исправления в FULL-проекте обычным циклом; аудит сам код не правит.
